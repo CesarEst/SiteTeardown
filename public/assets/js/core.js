@@ -5,6 +5,7 @@
    Each page supplies its model and simulation through createTeardown(cfg). */
 import * as T from '../vendor/three.module.min.js';
 export {T};
+import {studio} from './studio.js';
 
 export const $=s=>document.querySelector(s);
 export const PI=Math.PI,TAU=2*PI;
@@ -150,6 +151,6 @@ export function createTeardown(cfg){
     requestAnimationFrame(frame)}
 
   const td={T,sc,cam,rn,S,Q,parts,part,mesh,track,grp,pick,input,setFocus,setExplode,setSpeed,setPlay,startTour,stopTour,
-    start(){buildPartsUI();setFocus(null);requestAnimationFrame(frame)}};
+    start(){studio(td);buildPartsUI();setFocus(null);requestAnimationFrame(frame)}};
   return td;
 }
