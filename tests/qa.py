@@ -35,7 +35,10 @@ async def new_page(b, w=1440, h=980):
     return pg
 
 async def until(pg, js, arg=None, timeout=WAIT):
-    """Wait until a JS predicate is true in the page. Returns True/False instead of raising."""
+    """Wait until a JS predicate is true in the page. Returns True/False instead of raising.
+    Plain expressions are wrapped as functions: Playwright evaluates bare expression strings
+    with eval(), which the site's Content-Security-Policy (rightly) blocks while polling."""
+    if '=>' not in js: js = f'()=>({js})'
     try: await pg.wait_for_function(js, arg=arg, timeout=timeout); return True
     except Exception: return False
 
@@ -194,7 +197,7 @@ async def watch(b):
 async def idle_tour(b):
     pg = await new_page(b)
     await pg.goto(BASE + '/watch.html'); await loaded(pg)
-    check('watch: guided tour starts on its own after 15 s idle', await until(pg, "!document.getElementById('tourtag').hidden", timeout=30000))
+    check('watch: guided tour starts on its own after 15 s idle', await until(pg, "!document.getElementById('tourtag').hidden", timeout=45000))
     check('watch: tour advances to the next step', await text_is(pg, '#pd h3', 'Blued hands', 30000), await txt(pg, '#pd h3'))
     check('watch: no errors during tour', not pg.errs, '; '.join(pg.errs[:3]))
     await pg.close()

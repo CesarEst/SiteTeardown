@@ -120,11 +120,14 @@ export function createTeardown(cfg){
 
   /* adaptive quality: keep the page responsive on slow GPUs (or none) by trading
      resolution, then shadows, for frame rate; restore them when there's headroom */
-  const Q={max:Math.min(devicePixelRatio,2),min:.5,pr:Math.min(devicePixelRatio,2),ft:16,at:0,shadows:true};
+  const Q={max:Math.min(devicePixelRatio,2),min:.5,pr:Math.min(devicePixelRatio,2),ft:16,at:0,slow:0,good:0,shadows:true};
   function quality(now,ms){Q.ft+=(Math.min(ms,1000)-Q.ft)*.1;if(now-Q.at<1000)return;Q.at=now;
-    let pr=Q.pr;
-    if(Q.ft>40){if(pr>Q.min)pr=Math.max(Q.min,pr*.7);else if(Q.shadows){Q.shadows=false;key.castShadow=false}}
-    else if(Q.ft<20){if(!Q.shadows&&pr>=Q.max*.7){Q.shadows=true;key.castShadow=true}else if(pr<Q.max)pr=Math.min(Q.max,pr*1.2)}
+    // hysteresis: drop after 2 slow seconds, raise only after 5 good ones, so quality never flaps
+    Q.slow=Q.ft>40?Q.slow+1:0;Q.good=Q.ft<20?Q.good+1:0;let pr=Q.pr;
+    if(Q.slow>=2){Q.slow=0;if(pr>Q.min)pr=Math.max(Q.min,pr*.7);
+      // switching shadows forces every material to recompile, so once off they stay off
+      else if(Q.shadows){Q.shadows=false;key.castShadow=false}}
+    else if(Q.good>=5&&pr<Q.max){Q.good=0;pr=Math.min(Q.max,pr*1.15)}
     if(pr!==Q.pr){Q.pr=pr;rn.setPixelRatio(pr);fit()}}
 
   function frame(now){const raw=Math.max(0,(now-last)/1000),rdt=Math.min(.05,raw);last=now;quality(now,raw*1000);
