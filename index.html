@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An interactive 3D four-stroke engine you can spin, slow down and take apart while it runs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23111317%27/%3E%3Crect x=%2710%27 y=%276%27 width=%2712%27 height=%2710%27 rx=%272%27 fill=%27%23c3c8cf%27/%3E%3Crect x=%2714.5%27 y=%2716%27 width=%273%27 height=%278%27 fill=%27%239aa1a9%27/%3E%3Ccircle cx=%2716%27 cy=%2725%27 r=%274%27 fill=%27%23ff6a1a%27/%3E%3C/svg%3E">
+<title>Four-Stroke Teardown</title>
+<link rel="preload" href="assets/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Barlow";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:600;font-display:swap;src:url(assets/fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+/* VOICE: a workshop bench at night — precise, mechanical, a little dramatic
+   IDEA: a cutaway engine on a turntable that you can pull apart while it runs
+   PICTURE: the live 3D engine itself, centre stage, panels of real numbers around it
+   COLOUR and TYPE: graphite ground, steel parts, one combustion orange; Barlow Condensed + Barlow
+   LAYOUT: readouts | stage | parts; stacks to stage, controls, panels on narrow screens */
+:root{color-scheme:dark;--bg:#111317;--pn:#191c21;--ln:#2a2f37;--ink:#ece8e1;--mu:#9aa1a9;--ac:#ff6a1a;--in:#4fa3ff;--cp:#f2b134;--ex:#a3a8af}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;padding:18px max(3vw,16px) 12px}
+.top h1{margin:0;font-size:clamp(30px,4vw,44px);text-wrap:balance}
+.top p{margin:0;color:var(--mu);max-width:62ch}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr) 280px;gap:14px;padding:0 max(3vw,16px) 24px;align-items:start}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.pn h2{margin:0 0 10px;font-size:20px;color:var(--mu);font-weight:500}
+#stagewrap{display:flex;flex-direction:column;gap:10px}
+#stage{position:relative;height:min(72vh,720px);min-height:380px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 35%,#262b33 0%,#16191e 55%,#0d0f12 100%);border:1px solid var(--ln);touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu)}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;padding:3px 9px;border-radius:99px;background:rgba(17,19,23,.82);border:1px solid #3a414b;font-size:13px;white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity .25s}
+.lbl.on{opacity:1}.lbl.f{border-color:var(--ac);color:#fff}
+#cap{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:rgba(13,15,18,.78);backdrop-filter:blur(6px);pointer-events:none;max-width:640px}
+#cap b{font-family:"Barlow Condensed";font-size:22px;line-height:1.1;flex:none;min-width:5.6em}
+#cap span{color:#d6d2cb;font-size:15px}
+#tourtag{position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:99px;background:var(--ac);color:#111;font-weight:600;font-size:13px;display:none}
+#hint{position:absolute;top:12px;right:14px;color:var(--mu);font-size:13px;pointer-events:none}
+</style>
+<header class="top">
+  <h1>Four-stroke, taken apart</h1>
+  <p>A 298 cc single-cylinder engine you can spin, slow down and pull to pieces while it runs. Drag to orbit, scroll to zoom, click a part.</p>
+</header>
+<main class="app">
+<style>
+.strip{position:relative;display:flex;height:30px;border-radius:8px;overflow:hidden;margin-bottom:6px}
+.strip div{flex:1;display:grid;place-items:center;font-size:13px;font-weight:600;color:#111}
+#cur{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;box-shadow:0 0 0 2px #111;left:0}
+.phase{font-size:40px;margin:8px 0 2px}
+.ptxt{color:var(--mu);font-size:15px;min-height:4.5em;margin:0 0 12px}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin:0 0 14px;font-size:15px}
+dt{color:var(--mu)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.fig{position:relative;height:190px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.spec{font-size:13px;color:var(--mu);margin:10px 0 0}
+</style>
+<aside class="pn" id="read">
+  <h2>Live readouts</h2>
+  <div class="strip"><div style="background:var(--in)">Intake</div><div style="background:var(--cp)">Comp.</div><div style="background:var(--ac)">Power</div><div style="background:var(--ex)">Exhaust</div><i id="cur"></i></div>
+  <div class="phase big" id="ph">Intake</div>
+  <p class="ptxt" id="pt"></p>
+  <dl id="dl"></dl>
+  <h2>Pressure vs volume</h2>
+  <div class="fig"><canvas id="pv"></canvas></div>
+  <p class="spec">Bore 77 · stroke 64 · rod 110 mm · 10.5 : 1 · 298 cc. Pressures come from an idealized combustion model, not a test bench.</p>
+</aside>
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);cursor:pointer;font-weight:600;white-space:nowrap}
+.b:hover{border-color:#4a525d}.b:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.b.on{background:var(--ink);color:#111;border-color:var(--ink)}
+.b.hot{background:var(--ac);color:#111;border-color:var(--ac)}
+.seg{display:flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.seg .b{border:0;border-radius:0}
+.rng{display:flex;align-items:center;gap:10px;flex:1 1 220px;padding:0 6px;min-height:44px}
+.rng label{color:var(--mu);font-size:14px;white-space:nowrap}
+.rng output{font-weight:600;font-variant-numeric:tabular-nums;min-width:5.2em;text-align:right;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--ac);height:28px}
+</style>
+<section id="stagewrap">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="load">Loading the engine…</div>
+    <div id="labels"></div>
+    <div id="tourtag">Guided tour · touch anything to take over</div>
+    <div id="hint">Space pause · E explode · ← → step</div>
+    <div id="cap"><b id="capb">Intake</b><span id="caps"></span></div>
+  </div>
+  <div class="ctl">
+    <button class="b" id="play">Pause</button>
+    <button class="b" id="bk" title="Step back 5°">−5°</button>
+    <button class="b" id="fw" title="Step forward 5°">+5°</button>
+    <div class="seg" id="spd"><button class="b on" data-s="0.025">Slow ×1/40</button><button class="b" data-s="0.125">×1/8</button><button class="b" data-s="1">Real time</button></div>
+    <button class="b hot" id="work">Show the working part</button>
+    <button class="b" id="exp">Take apart</button>
+    <button class="b" id="tour">Tour</button>
+    <button class="b" id="snd">Sound off</button>
+  </div>
+  <div class="ctl">
+    <div class="rng"><label for="rpm">Engine speed</label><input type="range" id="rpm" min="600" max="7000" step="100" value="1200"><output id="rpmo">1,200 rpm</output></div>
+    <div class="rng"><label for="ex">Explode</label><input type="range" id="ex" min="0" max="100" value="0"><output id="exo">0%</output></div>
+  </div>
+</section>
+<style>
+#plist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+#plist .b{min-height:38px;padding:0 11px;font-weight:500;font-size:14px}
+#pd h3{margin:0 0 4px;font:700 26px/1.1 "Barlow Condensed",sans-serif}
+#pd p{margin:0 0 10px;color:#cfcac2;font-size:15px}
+#pnow{padding:10px 12px;border-radius:10px;background:#0f1114;border:1px solid var(--ln);font-variant-numeric:tabular-nums;font-size:15px}
+#pnow small{display:block;color:var(--mu);font-size:13px}
+@media(max-width:1180px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#stagewrap{grid-column:1/-1;order:-1}}
+@media(max-width:640px){.app{grid-template-columns:minmax(0,1fr)}#stage{height:62vh;min-height:340px}#hint{display:none}#cap b{min-width:0}#cap{flex-direction:column;gap:2px}}
+</style>
+<aside class="pn" id="partsp">
+  <h2>Parts</h2>
+  <div id="plist"></div>
+  <div id="pd"><h3>Pick a part</h3><p>Click any part in the engine or in this list to isolate it. Everything else turns to glass so you can watch that one piece work.</p></div>
+</aside>
+</main>
+<script src="assets/three.min.js"></script>
+<script src="assets/teardown.js"></script>
+</body>
+</html>
