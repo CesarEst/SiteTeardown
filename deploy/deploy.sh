@@ -12,9 +12,11 @@ cd "$(dirname "$0")/../public"
 aws s3 sync assets "s3://$BUCKET/assets" --delete \
   --cache-control "public, max-age=86400" --exclude "*.txt"
 
-# The page itself: always revalidate so a new deploy shows up right away.
-aws s3 cp index.html "s3://$BUCKET/index.html" \
-  --content-type "text/html; charset=utf-8" --cache-control "no-cache"
+# The pages: always revalidate so a new deploy shows up right away.
+for page in index.html watch.html; do
+  aws s3 cp "$page" "s3://$BUCKET/$page" \
+    --content-type "text/html; charset=utf-8" --cache-control "no-cache"
+done
 
 # One wildcard path counts as a single invalidation path.
 aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*" \

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An interactive 3D automatic watch you can slow down, wind and take apart while it ticks.">
+<title>Watch Teardown</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23111317%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2711%27 fill=%27%23e7e8ea%27 stroke=%27%23c3c8cf%27 stroke-width=%272%27/%3E%3Cpath d=%27M16 16 L16 8 M16 16 L21 13%27 stroke=%27%232f5fd0%27 stroke-width=%272%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Barlow";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:600;font-display:swap;src:url(assets/fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+/* VOICE: a watchmaker's bench at night — precise, quiet, a little magical
+   IDEA: the watch on a turntable, its layers floating apart while it still ticks
+   PICTURE: the live 3D watch centre stage, panels of real movement numbers around it
+   COLOUR and TYPE: graphite ground, steel, one blued-steel blue; Barlow Condensed + Barlow
+   LAYOUT: readouts | stage | parts; stacks to stage, controls, panels on narrow screens */
+:root{color-scheme:dark;--bg:#111317;--pn:#191c21;--ln:#2a2f37;--ink:#ece8e1;--mu:#9aa1a9;--ac:#6b93ff;--acb:#2f5fd0;--imp:#ff6a1a;--unl:#f2b134;--lck:#a3a8af}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;padding:8px max(3vw,16px);border-bottom:1px solid #22262d}
+.nav a{color:var(--mu);text-decoration:none;padding:10px 2px;border-bottom:2px solid transparent}
+.nav a:hover{color:var(--ink)}.nav a[aria-current]{color:var(--ink);border-color:var(--acb)}
+.nav .brand{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--ink);border:0;letter-spacing:.3px}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;padding:18px max(3vw,16px) 12px}
+.top h1{margin:0;font-size:clamp(30px,4vw,44px);text-wrap:balance}
+.top p{margin:0;color:var(--mu);max-width:64ch}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr) 290px;gap:14px;padding:0 max(3vw,16px) 24px;align-items:start}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.pn h2{margin:0 0 10px;font-size:20px;color:var(--mu);font-weight:500}
+#stagewrap{display:flex;flex-direction:column;gap:10px}
+#stage{position:relative;height:min(74vh,740px);min-height:380px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 38%,#272c35 0%,#16191e 55%,#0d0f12 100%);border:1px solid var(--ln);touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu)}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;padding:3px 9px;border-radius:99px;background:rgba(17,19,23,.84);border:1px solid #3a414b;font-size:13px;white-space:nowrap;opacity:0;transition:opacity .25s}
+.lbl.on{opacity:1}.lbl.f{border-color:var(--ac);color:#fff}
+#cap{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:rgba(13,15,18,.8);backdrop-filter:blur(6px);pointer-events:none;max-width:660px}
+#cap b{font-family:"Barlow Condensed";font-size:22px;line-height:1.1;flex:none;min-width:5.4em}
+#cap span{color:#d6d2cb;font-size:15px}
+#tourtag{position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:99px;background:var(--acb);color:#fff;font-weight:600;font-size:13px;display:none}
+#hint{position:absolute;top:12px;right:14px;color:var(--mu);font-size:13px;pointer-events:none}
+</style>
+<nav class="nav" aria-label="Teardowns">
+  <a class="brand" href="index.html">Teardowns</a>
+  <a href="index.html">Four-stroke engine</a>
+  <a href="watch.html" aria-current="page">Automatic watch</a>
+</nav>
+<header class="top">
+  <h1>Your watch, taken apart</h1>
+  <p>A 40 mm steel automatic with a 21-jewel movement, set to your local time. Slow time down, wind it with a flick, and lift off every layer while it ticks. Drag to orbit, scroll to zoom, click a part.</p>
+</header>
+<main class="app">
+<style>
+.strip{position:relative;display:flex;height:22px;border-radius:7px;overflow:hidden}
+.strip i{display:block;height:100%}
+#cur{position:absolute;top:-3px;bottom:-3px;width:3px;background:#fff;box-shadow:0 0 0 2px #111;left:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mu);margin:6px 0 0}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
+.phase{font-size:38px;margin:10px 0 2px}
+.ptxt{color:var(--mu);font-size:15px;min-height:4.6em;margin:0 0 12px}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin:0 0 12px;font-size:15px}
+dt{color:var(--mu)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.gauge{height:8px;border-radius:9px;background:#0f1114;border:1px solid var(--ln);overflow:hidden;margin:-4px 0 14px}
+.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acb),var(--ac))}
+.fig{position:relative;height:150px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.spec{font-size:13px;color:var(--mu);margin:10px 0 0}
+</style>
+<aside class="pn" id="read">
+  <h2>Live readouts</h2>
+  <div class="strip" aria-hidden="true"><i style="flex:44;background:var(--ac)"></i><i style="flex:4;background:var(--unl)"></i><i style="flex:8;background:var(--imp)"></i><i style="flex:4;background:var(--lck)"></i><i style="flex:40;background:var(--ac)"></i><b id="cur"></b></div>
+  <div class="legend"><span style="--c:var(--ac)">Swing</span><span style="--c:var(--unl)">Unlock</span><span style="--c:var(--imp)">Impulse</span><span style="--c:var(--lck)">Lock</span></div>
+  <div class="phase big" id="ph">Free swing</div>
+  <p class="ptxt" id="pt"></p>
+  <dl id="dl"></dl>
+  <div class="gauge" title="Power reserve"><i id="gauge"></i></div>
+  <h2>Balance swing</h2>
+  <div class="fig"><canvas id="bal"></canvas></div>
+  <p class="spec">Ø 40 mm · 9.35 mm thick · 21 jewels · 3.5 Hz (25,200 beats an hour) · up to 72 h power reserve. Movement layout is simplified for clarity.</p>
+</aside>
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);cursor:pointer;font-weight:600;white-space:nowrap}
+.b:hover{border-color:#4a525d}.b:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.b.on{background:var(--ink);color:#111;border-color:var(--ink)}
+.b.hot{background:var(--acb);color:#fff;border-color:var(--acb)}
+.seg{display:flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.seg .b{border:0;border-radius:0}
+.rng{display:flex;align-items:center;gap:10px;flex:1 1 220px;padding:0 6px;min-height:44px}
+.rng label{color:var(--mu);font-size:14px;white-space:nowrap}
+.rng output{font-weight:600;font-variant-numeric:tabular-nums;min-width:4.4em;text-align:right;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--acb);height:28px}
+</style>
+<section id="stagewrap">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="load">Loading the watch…</div>
+    <div id="labels"></div>
+    <div id="tourtag">Guided tour · touch anything to take over</div>
+    <div id="hint">Space pause · E explode · C crown · W wind</div>
+    <div id="cap"><b id="capb">Free swing</b><span id="caps"></span></div>
+  </div>
+  <div class="ctl">
+    <button class="b" id="play">Pause</button>
+    <button class="b" id="bk">−1 beat</button>
+    <button class="b" id="fw">+1 beat</button>
+    <div class="seg" id="spd"><button class="b on" data-s="1">Real time</button><button class="b" data-s="0.1">Slow ×1/10</button><button class="b" data-s="0.01">×1/100</button></div>
+    <button class="b hot" id="work">Show the working part</button>
+    <button class="b" id="exp">Take apart</button>
+    <button class="b" id="wind">Wind it</button>
+    <button class="b" id="crown">Pull the crown</button>
+    <button class="b" id="tour">Tour</button>
+    <button class="b" id="snd">Sound off</button>
+  </div>
+  <div class="ctl">
+    <div class="rng"><label for="ex">Explode</label><input type="range" id="ex" min="0" max="100" value="0"><output id="exo">0%</output></div>
+    <div class="rng"><label for="tod">Time of day</label><input type="range" id="tod" min="0" max="1439" step="1" value="600"><output id="todo">10:00</output></div>
+  </div>
+</section>
+<style>
+#plist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+#plist .b{min-height:38px;padding:0 11px;font-weight:500;font-size:14px}
+#pd h3{margin:0 0 4px;font:700 26px/1.1 "Barlow Condensed",sans-serif}
+#pd p{margin:0 0 10px;color:#cfcac2;font-size:15px}
+#pnow{padding:10px 12px;border-radius:10px;background:#0f1114;border:1px solid var(--ln);font-variant-numeric:tabular-nums;font-size:15px}
+#pnow small{display:block;color:var(--mu);font-size:13px}
+.fine{font-size:13px;color:var(--mu);margin:14px 0 0}
+@media(max-width:1180px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#stagewrap{grid-column:1/-1;order:-1}}
+@media(max-width:640px){.app{grid-template-columns:minmax(0,1fr)}#stage{height:62vh;min-height:340px}#hint{display:none}#cap b{min-width:0}#cap{flex-direction:column;gap:2px}}
+</style>
+<aside class="pn" id="partsp">
+  <h2>Parts</h2>
+  <div id="plist"></div>
+  <div id="pd"><h3>Pick a part</h3><p>Click any part in the watch or in this list to isolate it. Everything else turns to glass so you can watch that one piece work.</p></div>
+  <p class="fine">Modelled after a Longines Master Collection (L2.793.4.78.3, calibre L888). An independent explainer, not affiliated with Longines.</p>
+</aside>
+</main>
+<script src="assets/three.min.js"></script>
+<script src="assets/watch.js"></script>
+</body>
+</html>

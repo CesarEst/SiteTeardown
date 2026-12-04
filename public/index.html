@@ -28,6 +28,10 @@ button{font:inherit;color:inherit}
 </head>
 <body>
 <style>
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;padding:8px max(3vw,16px);border-bottom:1px solid #22262d}
+.nav a{color:var(--mu);text-decoration:none;padding:10px 2px;border-bottom:2px solid transparent}
+.nav a:hover{color:var(--ink)}.nav a[aria-current]{color:var(--ink);border-color:var(--ac)}
+.nav .brand{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--ink);border:0;letter-spacing:.3px}
 .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;padding:18px max(3vw,16px) 12px}
 .top h1{margin:0;font-size:clamp(30px,4vw,44px);text-wrap:balance}
 .top p{margin:0;color:var(--mu);max-width:62ch}
@@ -48,6 +52,11 @@ button{font:inherit;color:inherit}
 #tourtag{position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:99px;background:var(--ac);color:#111;font-weight:600;font-size:13px;display:none}
 #hint{position:absolute;top:12px;right:14px;color:var(--mu);font-size:13px;pointer-events:none}
 </style>
+<nav class="nav" aria-label="Teardowns">
+  <a class="brand" href="index.html">Teardowns</a>
+  <a href="index.html" aria-current="page">Four-stroke engine</a>
+  <a href="watch.html">Automatic watch</a>
+</nav>
 <header class="top">
   <h1>Four-stroke, taken apart</h1>
   <p>A 298 cc single-cylinder engine you can spin, slow down and pull to pieces while it runs. Drag to orbit, scroll to zoom, click a part.</p>

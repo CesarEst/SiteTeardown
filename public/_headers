@@ -12,5 +12,11 @@
 /index.html
   Cache-Control: no-cache
 
+/watch
+  Cache-Control: no-cache
+
+/watch.html
+  Cache-Control: no-cache
+
 /assets/*
   Cache-Control: public, max-age=86400
