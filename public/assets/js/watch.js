@@ -2,6 +2,7 @@
    The hands show the visitor's local time; the movement is laid out for clarity. */
 import {T,$,PI,TAU,fmt,sm,pad,fitCanvas,readouts,noiseBuffer,createTeardown} from './core.js';
 
+import {classic} from './studio.js';
 /* ---------- movement timing ---------- */
 const BPS=7,AMP=280*PI/180,RMAX=72;             // 7 beats a second (3.5 Hz), ±280° swing, 72 h reserve
 const now0=new Date(),day0=new Date(now0.getFullYear(),now0.getMonth(),now0.getDate());
@@ -66,7 +67,7 @@ const dialTex=canvasTex(2048,2048,(g,W)=>{const s=W/34,c=W/2;g.translate(c,c);
   g.fillStyle='#16181b';g.font=`700 ${3.7*s}px Georgia,"Times New Roman",serif`;
   for(let n=1;n<=12;n++){const a=n*TAU/12,r=(n===3?12.6:12.0)*s;g.fillText(String(n),Math.sin(a)*r,-Math.cos(a)*r+.15*s)}
   g.font=`500 ${.95*s}px Barlow,Arial,sans-serif`;g.fillStyle='#3a3d42';
-  if('letterSpacing' in g)g.letterSpacing=`${.12*s}px`;g.fillText('AUTOMATIC',0,6.3*s);g.font=`500 ${.55*s}px Barlow,Arial,sans-serif`;g.fillText('SWISS MADE',0,14.3*s);
+  if('letterSpacing' in g)g.letterSpacing=`${.12*s}px`;g.fillText('AUTOMATIC',0,6.3*s);if(!classic()){g.font=`600 ${1.05*s}px Georgia,serif`;g.fillText('ESTRADA DESIGNS',0,-5.5*s);}g.font=`500 ${.55*s}px Barlow,Arial,sans-serif`;g.fillText('SWISS MADE',0,14.3*s);
   // date window: frame, then cut out so the date ring shows through
   const wx=8.6*s,ww=3.3*s,wh=2.7*s;g.fillStyle='#8a8e94';g.fillRect(wx-ww/2-.25*s,-wh/2-.25*s,ww+.5*s,wh+.5*s);g.clearRect(wx-ww/2,-wh/2,ww,wh)});
 const dateTex=canvasTex(1024,1024,(g,W)=>{const s=W/22.4,c=W/2;g.translate(c,c);
