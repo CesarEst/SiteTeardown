@@ -4,6 +4,9 @@ Interactive 3D machines you can spin, slow down and take apart while they run.
 
 - **Four-stroke engine** (`index.html`): a 298 cc single-cylinder engine.
 - **Automatic watch** (`watch.html`): a 40 mm steel automatic with a 21-jewel movement, modelled after a Longines Master Collection (L2.793.4.78.3, calibre L888). This is an independent explainer, not affiliated with Longines.
+- **Guitar** (`guitar.html`): a single-cut electric guitar in vintage sunburst. Its body, neck, hardware, pickups and wiring come apart. It's a simplified educational model, not affiliated with Gibson.
+
+Two looks: **Estrada Designs** (the default studio theme, with a Technical CAD wireframe view) and **Classic**. The switch is in the menu and is remembered per browser. `theme.js` applies the look before first paint, so the page never flickers.
 
 It is a fully static site: plain HTML, JS and fonts with no build step, no server code and no outside requests. It runs on the **Cloudflare free plan** (Pages or Workers static assets), or on any static host.
 
@@ -66,12 +69,11 @@ Cloudflare installs the pinned Wrangler from `package-lock.json`, then `wrangler
 
 ### CI: GitHub Actions
 
-`.github/workflows/ci.yml` runs on every push and pull request. It needs no secrets.
+`.github/workflows/ci.yml` runs on every push and pull request. It needs no secrets, and its actions are pinned to commit SHAs.
 
 | Job | What it proves |
 | --- | --- |
 | Cloudflare compatibility | Required files exist, free-plan limits hold, `_headers` is within limits, and `wrangler deploy --dry-run` with the pinned Wrangler accepts the config and assets |
-| Browser QA | The 84 browser checks pass against a Cloudflare-like server; screenshots are kept for 14 days |
 
 To check Cloudflare compatibility locally, run `npm ci && npm run check:cloudflare`. To deploy by hand, run `npx wrangler login && npm run deploy`.
 
@@ -95,6 +97,7 @@ To check Cloudflare compatibility locally, run `npm ci && npm run check:cloudfla
 public/
   index.html            four-stroke engine page
   watch.html            automatic watch page
+  guitar.html           guitar page
   404.html              not-found page (served by Cloudflare for unknown paths)
   _headers              Cloudflare cache + security headers
   assets/
@@ -103,6 +106,10 @@ public/
                         labels, focus panel, controls, guided tour, sound, frame loop
     js/engine.js        engine model + combustion/valve-timing simulation
     js/watch.js         watch model + movement timing, winding, crown, date
+    js/guitar.js        guitar model (static parts)
+    js/studio.js        Estrada Designs / Classic switch + Technical CAD view
+    js/theme.js         applies the chosen look before first paint (plain script)
+    css/studio.css      Estrada Designs theme
     vendor/three.module.min.js   three.js r160 (MIT)
     fonts/              Barlow + Barlow Condensed (SIL OFL), self-hosted
 wrangler.jsonc          Cloudflare Workers static-assets config
@@ -116,13 +123,20 @@ Each page creates its model and simulation and hands them to `createTeardown()` 
 
 ## QA
 
-`tests/` holds a browser test suite (Playwright, 84 checks) and a local server that mimics Cloudflare: it applies `_headers`, serves pretty URLs, and returns `404.html` for unknown paths.
+`tests/` holds a browser test suite (Playwright, 108 checks) and a local server that mimics Cloudflare: it applies `_headers`, serves pretty URLs, and returns `404.html` for unknown paths. Run it locally before merging. It isn't part of GitHub CI, because GitHub's runners have no GPU and 3D timing checks there were unreliable.
 
 ```
 pip install -r tests/requirements.txt && python -m playwright install chromium
 python3 tests/qa_server.py public 8770 &
 python3 tests/qa.py http://127.0.0.1:8770      # screenshots go to qa-artifacts/
-QA_CPU_THROTTLE=6 python3 tests/qa.py ...     # rehearse a slow CI machine
+QA_CPU_THROTTLE=6 python3 tests/qa.py ...     # rehearse a slow machine
 ```
 
-It checks both pages for: no JS errors, no failed requests or CSP violations, the 3D view rendering, every part isolating, explode, play/pause, speed, keyboard shortcuts, tour (manual and idle start), sound, the engine's stepping and rpm, the watch's crown positions, winding, date and time setting and real-time clock, no sideways scroll and full-size touch targets at phone width, and the 404 page.
+It covers all three pages and the 404 page:
+- no JS errors, failed requests or CSP violations, and the 3D view renders
+- every part isolates, plus explode, play/pause, speed, keyboard shortcuts, tour (manual and idle start) and sound
+- the engine's stepping and rpm
+- the watch's crown, date and time setting, winding and real-time clock
+- the guitar's caption and labels
+- the studio/classic switch and the CAD view
+- no sideways scroll and full-size touch targets at phone width

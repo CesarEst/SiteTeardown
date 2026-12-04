@@ -1,5 +1,6 @@
 /* Four-stroke teardown: a 298 cc single-cylinder engine. Units: centimetres. */
 import {T,$,PI,fmt,fitCanvas,readouts,noiseBuffer,createTeardown} from './core.js';
+import {studio} from './studio.js';
 
 /* ---------- engine model ---------- */
 const D2R=PI/180;
@@ -193,4 +194,5 @@ function ui(){const p=M.phi,ph=phaseOf(p);
   $('#capb').textContent=S.touring?'Tour':ph.n;$('#capb').style.color=S.touring?'#ff6a1a':ph.c;$('#caps').textContent=S.touring?S.tourCap:ph.t;
   drawPV()}
 
+studio(td);
 td.start();
