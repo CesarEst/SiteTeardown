@@ -1,4 +1,4 @@
-"""Local stand-in for Cloudflare static hosting, for QA.
+"""Local stand-in for Cloudflare static hosting, for QA.  Usage: python3 tests/qa_server.py public [PORT]
 Applies public/_headers (path patterns with *), serves extensionless .html (pretty URLs),
 and returns 404.html with status 404 for unknown paths."""
 import http.server, os, sys, fnmatch

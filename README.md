@@ -63,16 +63,28 @@ The site is about 17 files and 880 KB, with no file over 1 MB. That's far below 
 
 Without Git, you can also upload from your machine: `npx wrangler pages deploy public --project-name siteteardown`
 
-### Option C: GitHub Actions (used for production)
+### Option C: GitHub Actions CI/CD (used for production)
 
-`.github/workflows/deploy.yml` runs `wrangler deploy` on every push to `main` (and on demand from the Actions tab). It doesn't depend on Cloudflare's Git connection.
+`.github/workflows/deploy.yml`:
 
-1. In Cloudflare: **My Profile → API Tokens → Create Token →** the **Edit Cloudflare Workers** template. Copy the token.
+| Trigger | What runs |
+| --- | --- |
+| Pull request | QA: static checks + 84 browser checks |
+| Push to `main` | QA → deploy the exact tested files with `wrangler deploy` → smoke-test the live site |
+| Actions tab → Run workflow | Same as a push to `main` |
+
+A deploy happens only if QA passes, and only one deploy runs at a time. Screenshots from every QA run are kept as a workflow artifact for 14 days.
+
+One-time setup:
+
+1. In Cloudflare, go to **My Profile → API Tokens → Create Token** and use the **Edit Cloudflare Workers** template. Copy the token.
 2. Copy your **Account ID** from the Workers & Pages overview page.
-3. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-4. **Actions → Deploy to Cloudflare → Run workflow**, or push to `main`.
+3. In GitHub, go to **Settings → Secrets and variables → Actions → New repository secret**. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. Go to **Actions → CI / Deploy → Run workflow**, or push to `main`.
 
-If you use this, disconnect the repo under the Worker's **Settings → Builds** in Cloudflare, so the two don't both deploy.
+Disconnect any Cloudflare Git connection under the Worker's **Settings → Builds**, so you don't have two deploy paths.
+
+> **Why not Cloudflare's own Git integration?** This repository was created with SHA-256 object IDs (64-character commit IDs). Cloudflare's Git integration and `actions/checkout` can't clone SHA-256 repositories, which is why their builds failed with "Fetching repository failed" and "couldn't find remote ref". The workflow's checkout step handles both SHA-1 and SHA-256. If the repo is ever recreated as SHA-1, either deploy path works.
 
 ### Option B: Cloudflare Workers static assets
 
@@ -122,8 +134,9 @@ Each page creates its model and simulation and hands them to `createTeardown()` 
 `tests/` holds a browser test suite (Playwright, 84 checks) and a local server that mimics Cloudflare: it applies `_headers`, serves pretty URLs, and returns `404.html` for unknown paths.
 
 ```
+pip install -r tests/requirements.txt && python -m playwright install chromium
 python3 tests/qa_server.py public 8770 &
-python3 tests/qa.py http://127.0.0.1:8770
+python3 tests/qa.py http://127.0.0.1:8770      # screenshots go to qa-artifacts/
 ```
 
 It checks both pages for: no JS errors, no failed requests or CSP violations, the 3D view rendering, every part isolating, explode, play/pause, speed, keyboard shortcuts, tour (manual and idle start), sound, the engine's stepping and rpm, the watch's crown positions, winding, date and time setting and real-time clock, no sideways scroll and full-size touch targets at phone width, and the 404 page.

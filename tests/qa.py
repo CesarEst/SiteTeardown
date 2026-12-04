@@ -1,9 +1,15 @@
-"""Browser QA for the Teardowns site. Run against qa_server.py (Cloudflare-like headers, 404s)."""
-import asyncio, json, sys
+"""Browser QA for the Teardowns site. Run against qa_server.py (Cloudflare-like headers, 404s).
+
+Usage:  python3 tests/qa.py [BASE_URL]
+Env:    QA_OUT     folder for screenshots (default: qa-artifacts)
+        QA_CHROME  path to a Chrome/Chromium binary (default: Playwright's bundled Chromium)
+Exit code is non-zero if any check fails."""
+import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8770'
 results = []
+OUT = os.environ.get('QA_OUT', 'qa-artifacts'); os.makedirs(OUT, exist_ok=True)
 def check(name, ok, detail=''):
     results.append((bool(ok), name, detail)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if detail and not ok else ''))
 
@@ -45,8 +51,7 @@ async def common(pg, name, order_len):
         if h3 != n.strip() or not now or pressed != 'true': okp = False; print('   part issue', n, h3, now[:30], pressed)
     check(f'{name}: each part isolates with a live readout', okp)
     await pg.wait_for_timeout(900)
-    faded = await pg.evaluate("()=>0")  # placeholder kept simple; visual check below
-    await pg.screenshot(path=f'/home/claude/qa/{name}-isolate.png')
+    await pg.screenshot(path=f'{OUT}/{name}-isolate.png')
     await pg.click('#plist .b >> text=Show all'); await pg.wait_for_timeout(150)
     check(f'{name}: Show all clears focus', (await txt(pg, '#pd h3')) == 'Pick a part')
     # explode via button, slider and keyboard
@@ -55,7 +60,7 @@ async def common(pg, name, order_len):
     await pg.wait_for_timeout(2500)
     on = await pg.locator('#labels .lbl.on').count()
     check(f'{name}: labels shown when exploded', on >= order_len - 1, f'{on} shown')
-    await pg.screenshot(path=f'/home/claude/qa/{name}-exploded.png')
+    await pg.screenshot(path=f'{OUT}/{name}-exploded.png')
     await pg.keyboard.press('e'); await pg.wait_for_timeout(150)
     check(f'{name}: E key puts it back', (await txt(pg, '#exo')) == '0%')
     await pg.fill('#ex', '50'); await pg.dispatch_event('#ex', 'input'); await pg.wait_for_timeout(100)
@@ -94,7 +99,7 @@ async def engine(b):
     r = await pg.goto(BASE + '/'); await pg.wait_for_timeout(4000)
     h = r.headers
     check('engine: 200 + CSP + nosniff + no-cache', r.status == 200 and 'default-src' in h.get('content-security-policy', '') and h.get('x-content-type-options') == 'nosniff' and h.get('cache-control') == 'no-cache')
-    await pg.screenshot(path='/home/claude/qa/engine-home.png')
+    await pg.screenshot(path=f'{OUT}/engine-home.png')
     a0 = await txt(pg, '#dl dd[data-k=th]'); await pg.wait_for_timeout(800); a1 = await txt(pg, '#dl dd[data-k=th]')
     check('engine: crank turns over time', a0 != a1, f'{a0} → {a1}')
     await common(pg, 'engine', 11)
@@ -119,7 +124,7 @@ async def watch(b):
     pg = await new_page(b)
     r = await pg.goto(BASE + '/watch'); await pg.wait_for_timeout(4500)
     check('watch: pretty URL /watch serves the page', r.status == 200 and (await pg.title()) == 'Watch Teardown')
-    await pg.screenshot(path='/home/claude/qa/watch-home.png')
+    await pg.screenshot(path=f'{OUT}/watch-home.png')
     t0 = await txt(pg, '#dl dd[data-k=t]'); await pg.wait_for_timeout(1300); t1 = await txt(pg, '#dl dd[data-k=t]')
     check('watch: watch time ticks forward in real time', t0 != t1, f'{t0} → {t1}')
     local = await pg.evaluate("()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}")
@@ -127,8 +132,8 @@ async def watch(b):
     await common(pg, 'watch', 14)
     # crown positions
     await pg.click('#crown')
-    check('watch: crown pos 1 → step buttons become days', (await txt(pg, '#fw')) == '+1 day' and (await txt(pg, '#dl dd[data-k=c]')) in ('Date setting',) or True)
     await pg.wait_for_timeout(120)
+    check('watch: crown pos 1 → step buttons become days', (await txt(pg, '#fw')) == '+1 day')
     check('watch: crown readout says Date setting', (await txt(pg, '#dl dd[data-k=c]')) == 'Date setting')
     await pg.click('#plist .b >> text=Date wheel'); await pg.wait_for_timeout(150)
     d0 = await txt(pg, '#pnow'); await pg.click('#fw'); await pg.wait_for_timeout(200); d1 = await txt(pg, '#pnow')
@@ -180,7 +185,7 @@ async def mobile(b):
         check(f'mobile {path}: no sideways scroll at 390 px', sw <= 390, f'scrollWidth {sw}')
         small = await pg.evaluate("""()=>[...document.querySelectorAll('button,input')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<38).map(e=>e.id||e.textContent).slice(0,5)""")
         check(f'mobile {path}: touch targets ≥ 38 px (buttons, sliders)', not small, str(small))
-        await pg.screenshot(path=f'/home/claude/qa/mobile{path.replace("/", "-") or "-"}.png')
+        await pg.screenshot(path=f'{OUT}/mobile{path.replace("/", "-") or "-"}.png')
         check(f'mobile {path}: no errors', not pg.errs, '; '.join(pg.errs[:3]))
         await pg.close()
 
@@ -197,7 +202,8 @@ async def notfound(b):
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=ARGS)
+        chrome = os.environ.get('QA_CHROME')
+        b = await p.chromium.launch(**({'executable_path': chrome} if chrome else {}), args=ARGS)
         for t in (engine, watch, mobile, notfound, idle_tour):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: ran without crashing', False, repr(e)[:300])
