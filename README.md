@@ -41,7 +41,7 @@ The movement layout is simplified for clarity. The specs come from the manufactu
 
 ## Run it
 
-No build step. The site lives in `public/`. Open `public/index.html` in a browser, or serve it:
+No build step. The site lives in `public/`. It uses ES modules, so serve it over HTTP (opening the file directly won't work):
 
 ```
 python3 -m http.server 8000 -d public
@@ -49,7 +49,7 @@ python3 -m http.server 8000 -d public
 
 ## Host on Cloudflare (free plan)
 
-The site is about 15 files and 880 KB, with no file over 1 MB. That's far below the free-plan limits on file count and file size. `public/_headers` sets the cache and security headers, and Cloudflare applies it on both Pages and Workers.
+The site is about 17 files and 880 KB, with no file over 1 MB. That's far below the free-plan limits on file count and file size. `public/_headers` sets the cache and security headers, and Cloudflare applies it on both Pages and Workers.
 
 ### Option A: Cloudflare Pages, deploys on every push (simplest)
 
@@ -86,14 +86,33 @@ The site is served at `https://siteteardown.<your-subdomain>.workers.dev`. Stati
 
 ## Files
 
-- `public/index.html` – the engine page
-- `public/watch.html` – the watch page
-- `public/_headers` – Cloudflare cache and security headers
-- `public/assets/teardown.js` – the engine simulator (geometry, kinematics, combustion model, UI, tour)
-- `public/assets/watch.js` – the watch simulator (geometry, movement timing, winding, UI, tour)
-- `public/assets/three.min.js` – three.js r160 (MIT licence, © three.js authors)
-- `public/assets/fonts/` – Barlow and Barlow Condensed, self-hosted (SIL Open Font License)
-- `wrangler.jsonc` – Cloudflare Workers config
-- `deploy/deploy.sh` – optional S3 + CloudFront upload
+```
+public/
+  index.html            four-stroke engine page
+  watch.html            automatic watch page
+  404.html              not-found page (served by Cloudflare for unknown paths)
+  _headers              Cloudflare cache + security headers
+  assets/
+    css/site.css        shared styles (tokens, layout, controls, panels)
+    js/core.js          shared runtime: viewer, orbit camera, parts, explode + glass isolation,
+                        labels, focus panel, controls, guided tour, sound, frame loop
+    js/engine.js        engine model + combustion/valve-timing simulation
+    js/watch.js         watch model + movement timing, winding, crown, date
+    vendor/three.module.min.js   three.js r160 (MIT)
+    fonts/              Barlow + Barlow Condensed (SIL OFL), self-hosted
+wrangler.jsonc          Cloudflare Workers static-assets config
+deploy/deploy.sh        optional S3 + CloudFront upload
+```
 
-Inspired by [elvarofficial/teardown](https://github.com/elvarofficial/teardown).
+Each page creates its model and simulation and hands them to `createTeardown()` in `core.js`, which does everything else. To add a machine, copy a page, give it its own `body` class and accent in `site.css`, and write `assets/js/<machine>.js`.
+
+## QA
+
+`tests/` holds a browser test suite (Playwright, 84 checks) and a local server that mimics Cloudflare: it applies `_headers`, serves pretty URLs, and returns `404.html` for unknown paths.
+
+```
+python3 tests/qa_server.py public 8770 &
+python3 tests/qa.py http://127.0.0.1:8770
+```
+
+It checks both pages for: no JS errors, no failed requests or CSP violations, the 3D view rendering, every part isolating, explode, play/pause, speed, keyboard shortcuts, tour (manual and idle start), sound, the engine's stepping and rpm, the watch's crown positions, winding, date and time setting and real-time clock, no sideways scroll and full-size touch targets at phone width, and the 404 page.

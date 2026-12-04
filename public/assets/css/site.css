@@ -1,0 +1,105 @@
+/* Teardowns: shared styles for every teardown page.
+   VOICE: a workbench at night: precise, mechanical, a little dramatic
+   IDEA: the machine on a turntable that you can pull apart while it runs
+   PICTURE: the live 3D model centre stage, panels of real numbers around it
+   COLOUR and TYPE: graphite ground, steel parts, one accent per page; Barlow Condensed + Barlow
+   LAYOUT: readouts | stage | parts; stacks to stage, controls, panels on narrow screens */
+@font-face{font-family:"Barlow";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/barlow-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+
+/* tokens: each page sets its accent with a body class */
+:root{color-scheme:dark;--bg:#111317;--pn:#191c21;--ln:#2a2f37;--ink:#ece8e1;--mu:#9aa1a9;
+  --ac:#ff6a1a;--hot:#ff6a1a;--hot-ink:#111317;--c1:#4fa3ff;--c2:#f2b134;--c3:#ff6a1a;--c4:#a3a8af}
+.watch{--ac:#6b93ff;--hot:#2f5fd0;--hot-ink:#ffffff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#111;padding:8px 12px;border-radius:8px;z-index:9}
+.skip:focus{left:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* site navigation + page header */
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;padding:8px max(3vw,16px);border-bottom:1px solid #22262d}
+.nav a{color:var(--mu);text-decoration:none;padding:10px 2px;border-bottom:2px solid transparent}
+.nav a:hover{color:var(--ink)}.nav a[aria-current]{color:var(--ink);border-color:var(--hot)}
+.nav a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.nav .brand{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--ink);border:0;letter-spacing:.3px}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;padding:18px max(3vw,16px) 12px}
+.top h1{margin:0;font-size:clamp(30px,4vw,44px);text-wrap:balance}
+.top p{margin:0;color:var(--mu);max-width:64ch}
+
+/* three-column app */
+.app{display:grid;grid-template-columns:270px minmax(0,1fr) 290px;gap:14px;padding:0 max(3vw,16px) 24px;align-items:start}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.pn h2{margin:0 0 10px;font-size:20px;color:var(--mu);font-weight:500}
+
+/* stage */
+#stagewrap{display:flex;flex-direction:column;gap:10px}
+#stage{position:relative;height:min(74vh,740px);min-height:380px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 36%,#272c35 0%,#16191e 55%,#0d0f12 100%);border:1px solid var(--ln);touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu)}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;padding:3px 9px;border-radius:99px;background:rgba(17,19,23,.84);border:1px solid #3a414b;font-size:13px;white-space:nowrap;opacity:0;transition:opacity .25s}
+.lbl.on{opacity:1}.lbl.f{border-color:var(--ac);color:#fff}
+#cap{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:rgba(13,15,18,.8);backdrop-filter:blur(6px);pointer-events:none;max-width:660px}
+#cap b{font-family:"Barlow Condensed";font-size:22px;line-height:1.1;flex:none;min-width:5.4em}
+#cap span{color:#d6d2cb;font-size:15px}
+#tourtag{position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:99px;background:var(--hot);color:var(--hot-ink);font-weight:600;font-size:13px}
+#hint{position:absolute;top:12px;right:14px;color:var(--mu);font-size:13px;pointer-events:none;transition:opacity .3s}
+
+/* readouts panel */
+.strip{position:relative;display:flex;border-radius:8px;overflow:hidden}
+.strip>div{flex:1;display:grid;place-items:center;font-size:13px;font-weight:600;color:#111;height:30px}
+.strip>i{display:block;height:22px}
+#cur{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;box-shadow:0 0 0 2px #111;left:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mu);margin:6px 0 0}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
+.s1{--c:var(--c1);background:var(--c1)}.s2{--c:var(--c2);background:var(--c2)}.s3{--c:var(--c3);background:var(--c3)}.s4{--c:var(--c4);background:var(--c4)}
+.legend span{background:none}
+.f4{flex:4}.f8{flex:8}.f40{flex:40}.f44{flex:44}
+.phase{font-size:38px;margin:10px 0 2px}
+.ptxt{color:var(--mu);font-size:15px;min-height:4.6em;margin:0 0 12px}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin:0 0 14px;font-size:15px}
+dt{color:var(--mu)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.gauge{display:block;width:100%;height:8px;border-radius:9px;background:#0f1114;border:1px solid var(--ln);overflow:hidden;margin:-6px 0 14px;appearance:none;-webkit-appearance:none}
+.gauge::-webkit-progress-bar{background:#0f1114}
+.gauge::-webkit-progress-value{background:linear-gradient(90deg,var(--hot),var(--ac))}
+.gauge::-moz-progress-bar{background:linear-gradient(90deg,var(--hot),var(--ac))}
+.fig{position:relative;height:150px}.fig.tall{height:190px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.spec{font-size:13px;color:var(--mu);margin:10px 0 0}
+
+/* controls */
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);cursor:pointer;font-weight:600;white-space:nowrap}
+.b:hover{border-color:#4a525d}.b:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.b.on{background:var(--ink);color:#111;border-color:var(--ink)}
+.b.hot{background:var(--hot);color:var(--hot-ink);border-color:var(--hot)}
+.seg{display:flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.seg .b{border:0;border-radius:0}
+.rng{display:flex;align-items:center;gap:10px;flex:1 1 220px;padding:0 6px;min-height:44px}
+.rng label{color:var(--mu);font-size:14px;white-space:nowrap}
+.rng output{font-weight:600;font-variant-numeric:tabular-nums;min-width:4.6em;text-align:right;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--hot);height:44px;margin:0}
+
+/* parts panel */
+#plist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+#plist .b{min-height:38px;padding:0 11px;font-weight:500;font-size:14px}
+#pd h3{margin:0 0 4px;font-size:26px;line-height:1.1}
+#pd p{margin:0 0 10px;color:#cfcac2;font-size:15px}
+#pnow{padding:10px 12px;border-radius:10px;background:#0f1114;border:1px solid var(--ln);font-variant-numeric:tabular-nums;font-size:15px}
+#pnow small{display:block;color:var(--mu);font-size:13px}
+.fine{font-size:13px;color:var(--mu);margin:14px 0 0}
+
+/* simple pages (404) */
+.lost{max-width:640px;margin:12vh auto;padding:0 20px}
+.lost h1{font-size:clamp(34px,6vw,56px);margin:0 0 10px}
+.lost p{color:var(--mu)}.lost a{color:var(--ink)}
+
+@media(max-width:1180px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#stagewrap{grid-column:1/-1;order:-1}}
+@media(max-width:640px){.app{grid-template-columns:minmax(0,1fr)}#stage{height:62vh;min-height:340px}#hint{display:none}#cap b{min-width:0}#cap{flex-direction:column;gap:2px}}
