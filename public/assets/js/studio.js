@@ -6,6 +6,9 @@ function localStorageSafeClassic(){try{return localStorage.getItem('teardown-ver
 import {T} from './core.js';
 export function studio(td){
   const nav=document.querySelector('.nav'),root=document.documentElement;
+  if(nav.dataset.studioInitialized==='true')return;
+  nav.dataset.studioInitialized='true';
+  const seen=new Set();for(const a of nav.querySelectorAll('a[href]')){if(a.classList.contains('brand'))continue;const key=new URL(a.href,location.href).pathname.replace(/\.html$/,'').replace(/\/$/,'');if(seen.has(key))a.remove();else seen.add(key)}
   const button=text=>{const b=document.createElement('button');b.type='button';b.className='b nav-b';b.textContent=text;nav.append(b);return b};
 
   const swap=button(classic()?'Switch to New':'Switch to Classic');
