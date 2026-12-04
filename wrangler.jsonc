@@ -1,0 +1,8 @@
+// Cloudflare Workers (static assets only, no Worker script). Deploy with: npx wrangler deploy
+{
+  "name": "siteteardown",
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    "directory": "./public"
+  }
+}

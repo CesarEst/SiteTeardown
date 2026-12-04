@@ -6,7 +6,7 @@
 set -euo pipefail
 : "${BUCKET:?Set BUCKET to the S3 bucket name}"
 : "${DISTRIBUTION_ID:?Set DISTRIBUTION_ID to the CloudFront distribution ID}"
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../public"
 
 # Static assets: cache for a day at the edge and in browsers.
 aws s3 sync assets "s3://$BUCKET/assets" --delete \

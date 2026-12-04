@@ -2,7 +2,7 @@
 
 An interactive 3D four-stroke engine you can spin, slow down and take apart while it runs.
 
-A fully static site: plain HTML, JS and fonts with no build step, no server code and no outside requests. It runs from S3 + CloudFront (free tier) or any static host.
+A fully static site: plain HTML, JS and fonts with no build step, no server code and no outside requests. It runs on the **Cloudflare free plan** (Pages or Workers static assets), or on any static host.
 
 ## What's in it
 
@@ -27,41 +27,57 @@ Pressures come from an idealized combustion model, not test-bench data.
 
 ## Run it
 
-No build step. Open `index.html` in a browser, or serve the folder:
+No build step. The site lives in `public/`. Open `public/index.html` in a browser, or serve it:
 
 ```
-python3 -m http.server 8000
+python3 -m http.server 8000 -d public
 ```
 
-## Host on S3 + CloudFront (free tier)
+## Host on Cloudflare (free plan)
 
-Total size is about 820 KB (about 290 KB over the wire with compression), and one visit makes 8 requests. Normal traffic stays well within the CloudFront free tier.
+The site is about a dozen files and 840 KB, with no file over 1 MB. That's far below the free-plan limits on file count and file size. `public/_headers` sets the cache and security headers, and Cloudflare applies it on both Pages and Workers.
 
-1. **S3 bucket.** Create a bucket (any region) and leave *Block all public access* **on**. No static-website hosting is needed.
-2. **CloudFront distribution.**
-   - Origin: the bucket's REST endpoint (`<bucket>.s3.<region>.amazonaws.com`), with **Origin access control (OAC)**. Let CloudFront update the bucket policy, or paste the policy it gives you.
-   - Viewer protocol policy: **Redirect HTTP to HTTPS**.
-   - Cache policy: **CachingOptimized**. Leave **Compress objects automatically** on.
-   - **Default root object: `index.html`.**
-   - Price class: *Use only North America and Europe* is the cheapest if you ever go past the free tier.
-   - Optional: response headers policy **SecurityHeadersPolicy**. The page needs nothing from other origins, so a strict policy is fine.
-3. **Deploy.**
-   ```
-   BUCKET=your-bucket DISTRIBUTION_ID=E123ABC ./deploy/deploy.sh
-   ```
-   The script uploads `index.html` with `no-cache` and the assets with a one-day cache, then sends a single `/*` invalidation.
-4. Optional: add your own domain with a free ACM certificate (request it in **us-east-1**) and a Route 53 or other DNS alias.
+### Option A: Cloudflare Pages, deploys on every push (simplest)
 
-### Or GitHub Pages
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → pick `CesarEst/SiteTeardown`.
+2. Build settings:
+   - Framework preset: **None**
+   - Build command: *(leave empty)*
+   - Build output directory: **`public`**
+3. **Save and Deploy.** The site goes live at `https://<project>.pages.dev`, and every push to `main` redeploys it.
+4. Optional: **Custom domains** → add your domain. If its DNS is already on Cloudflare, the record and certificate are set up for you.
 
-Settings → Pages → Source: **Deploy from a branch** → `main`, `/ (root)`.
+Without Git, you can also upload from your machine: `npx wrangler pages deploy public --project-name siteteardown`
+
+### Option B: Cloudflare Workers static assets
+
+`wrangler.jsonc` is already set up (static files only, no Worker script):
+
+```
+npx wrangler login
+npx wrangler deploy
+```
+
+The site is served at `https://siteteardown.<your-subdomain>.workers.dev`. Static asset requests are served without running a Worker. To deploy on every push, connect the repo under **Workers & Pages → Create → Import a repository** and leave the deploy command as `npx wrangler deploy`.
+
+### What `_headers` sets
+
+- `index.html`: `no-cache`, so a new deploy shows up right away
+- `/assets/*`: cached for one day
+- On every response: a strict Content-Security-Policy (everything from the site itself, nothing from other origins), `nosniff`, `SAMEORIGIN` framing, a Referrer-Policy, and a Permissions-Policy that turns off the camera, microphone and location
+
+### Other hosts
+
+`deploy/deploy.sh` uploads `public/` to S3 and refreshes CloudFront: `BUCKET=… DISTRIBUTION_ID=… ./deploy/deploy.sh`. On S3 + CloudFront, `_headers` has no effect; the script sets the cache headers itself.
 
 ## Files
 
-- `index.html` – page, layout and styles
-- `assets/teardown.js` – the simulator (geometry, kinematics, combustion model, UI, tour)
-- `assets/three.min.js` – three.js r160 (MIT licence, © three.js authors)
-- `assets/fonts/` – Barlow and Barlow Condensed, self-hosted (SIL Open Font License)
-- `deploy/deploy.sh` – S3 upload + CloudFront invalidation
+- `public/index.html` – page, layout and styles
+- `public/_headers` – Cloudflare cache and security headers
+- `public/assets/teardown.js` – the simulator (geometry, kinematics, combustion model, UI, tour)
+- `public/assets/three.min.js` – three.js r160 (MIT licence, © three.js authors)
+- `public/assets/fonts/` – Barlow and Barlow Condensed, self-hosted (SIL Open Font License)
+- `wrangler.jsonc` – Cloudflare Workers config
+- `deploy/deploy.sh` – optional S3 + CloudFront upload
 
 Inspired by [elvarofficial/teardown](https://github.com/elvarofficial/teardown).
