@@ -1,0 +1,5 @@
+export const classic=()=>{try{return localStorage.getItem('teardown-version')==='classic'}catch{return false}};
+export function studio(td){const nav=document.querySelector('.nav');const toggle=document.createElement('button');toggle.className='b';toggle.textContent=classic()?'Switch to New':'Switch to Classic';nav.append(toggle);toggle.onclick=()=>{try{localStorage.setItem('teardown-version',classic()?'new':'classic')}catch{}location.reload()};if(classic())return;
+document.body.classList.add('studio');nav.querySelector('.brand').textContent='Estrada Designs';const guitar=document.createElement('a');guitar.href='guitar.html';guitar.textContent='Guitar';nav.insertBefore(guitar,toggle);
+const b=document.createElement('button');b.className='b';b.textContent='Technical CAD';b.setAttribute('aria-pressed','false');nav.append(b);let cad=false;b.onclick=()=>{cad=!cad;b.setAttribute('aria-pressed',String(cad));b.textContent=cad?'Photorealistic':'Technical CAD';document.body.classList.toggle('cad',cad);for(const p of Object.values(td.parts))for(const m of p.mats){m.wireframe=cad;m.needsUpdate=true}};td.rn.toneMappingExposure=1.15;
+}
