@@ -63,6 +63,17 @@ The site is about 17 files and 880 KB, with no file over 1 MB. That's far below 
 
 Without Git, you can also upload from your machine: `npx wrangler pages deploy public --project-name siteteardown`
 
+### Option C: GitHub Actions (used for production)
+
+`.github/workflows/deploy.yml` runs `wrangler deploy` on every push to `main` (and on demand from the Actions tab). It doesn't depend on Cloudflare's Git connection.
+
+1. In Cloudflare: **My Profile → API Tokens → Create Token →** the **Edit Cloudflare Workers** template. Copy the token.
+2. Copy your **Account ID** from the Workers & Pages overview page.
+3. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. **Actions → Deploy to Cloudflare → Run workflow**, or push to `main`.
+
+If you use this, disconnect the repo under the Worker's **Settings → Builds** in Cloudflare, so the two don't both deploy.
+
 ### Option B: Cloudflare Workers static assets
 
 `wrangler.jsonc` is already set up (static files only, no Worker script):

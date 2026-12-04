@@ -1,0 +1,40 @@
+# Deploy the site to Cloudflare Workers (static assets) on every push to main.
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   – API token with the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  – your Cloudflare account ID
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the site is deployable
+        run: |
+          test -f public/index.html && test -f public/watch.html && test -f public/404.html && test -f public/_headers
+          big=$(find public -type f -size +25M); test -z "$big" || { echo "Files over Cloudflare's 25 MiB limit: $big"; exit 1; }
+          echo "files: $(find public -type f | wc -l)"
+
+      - name: Deploy with Wrangler
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          command: deploy
