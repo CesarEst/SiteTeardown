@@ -8,9 +8,6 @@
 # One-time setup, in the repository settings → Secrets and variables → Actions:
 #   CLOUDFLARE_API_TOKEN   a Cloudflare API token made from the "Edit Cloudflare Workers" template
 #   CLOUDFLARE_ACCOUNT_ID  your Cloudflare account ID (Workers & Pages overview page)
-#
-# Checkout note: this repository may use SHA-256 object IDs, which actions/checkout can't fetch.
-# The checkout step below detects the format from the commit ID and works with SHA-1 or SHA-256.
 name: CI / Deploy
 
 on:
@@ -32,17 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Check out (SHA-1 or SHA-256 repositories)
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          fmt=sha1; [ "${#GITHUB_SHA}" -eq 64 ] && fmt=sha256
-          git init -q --object-format="$fmt" .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
-          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch -q --depth=1 origin "$GITHUB_SHA"
-          git checkout -q FETCH_HEAD
-          echo "Checked out $GITHUB_SHA ($fmt)"
+      - uses: actions/checkout@v5
 
       - name: Static checks (files, Cloudflare limits, headers)
         run: |

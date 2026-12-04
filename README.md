@@ -53,7 +53,7 @@ The site is about 17 files and 880 KB, with no file over 1 MB. That's far below 
 
 ### Option A: Cloudflare Pages, deploys on every push (simplest)
 
-1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → pick `CesarEst/SiteTeardown`.
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → pick `CesarEst/SiteTeardownProd`.
 2. Build settings:
    - Framework preset: **None**
    - Build command: *(leave empty)*
@@ -84,7 +84,7 @@ One-time setup:
 
 Disconnect any Cloudflare Git connection under the Worker's **Settings → Builds**, so you don't have two deploy paths.
 
-> **Why not Cloudflare's own Git integration?** This repository was created with SHA-256 object IDs (64-character commit IDs). Cloudflare's Git integration and `actions/checkout` can't clone SHA-256 repositories, which is why their builds failed with "Fetching repository failed" and "couldn't find remote ref". The workflow's checkout step handles both SHA-1 and SHA-256. If the repo is ever recreated as SHA-1, either deploy path works.
+> **Why GitHub Actions instead of Cloudflare's own Git builds?** Both work with this repository. The Actions pipeline is the single production path because it runs the QA suite first and only deploys what passed. (This repo replaced `CesarEst/SiteTeardown`, which was created with SHA-256 commit IDs that Cloudflare's Git builds and `actions/checkout` can't fetch. The history was converted to standard SHA-1.)
 
 ### Option B: Cloudflare Workers static assets
 
