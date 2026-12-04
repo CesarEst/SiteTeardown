@@ -1,5 +1,19 @@
-export const classic=()=>{try{return localStorage.getItem('teardown-version')==='classic'}catch{return false}};
-export function studio(td){const nav=document.querySelector('.nav');const toggle=document.createElement('button');toggle.className='b';toggle.textContent=classic()?'Switch to New':'Switch to Classic';nav.append(toggle);toggle.onclick=()=>{try{localStorage.setItem('teardown-version',classic()?'new':'classic')}catch{}location.reload()};if(classic())return;
-document.body.classList.add('studio');nav.querySelector('.brand').textContent='Estrada Designs';const guitar=document.createElement('a');guitar.href='guitar.html';guitar.textContent='Guitar';nav.insertBefore(guitar,toggle);
-const b=document.createElement('button');b.className='b';b.textContent='Technical CAD';b.setAttribute('aria-pressed','false');nav.append(b);let cad=false;b.onclick=()=>{cad=!cad;b.setAttribute('aria-pressed',String(cad));b.textContent=cad?'Photorealistic':'Technical CAD';document.body.classList.toggle('cad',cad);for(const p of Object.values(td.parts))for(const m of p.mats){m.wireframe=cad;m.needsUpdate=true}};td.rn.toneMappingExposure=1.15;
+/* Studio theme ("Estrada Designs") vs Classic, plus the Technical CAD view.
+   The look itself is applied before first paint by theme.js; this adds the nav controls. */
+export const classic=()=>!document.documentElement.classList.contains('studio');
+
+export function studio(td){
+  const nav=document.querySelector('.nav'),root=document.documentElement;
+  const button=text=>{const b=document.createElement('button');b.type='button';b.className='b nav-b';b.textContent=text;nav.append(b);return b};
+
+  const swap=button(classic()?'Switch to New':'Switch to Classic');
+  swap.addEventListener('click',()=>{try{localStorage.setItem('teardown-version',classic()?'new':'classic')}catch(e){}location.reload()});
+  if(classic())return;
+
+  td.rn.toneMappingExposure=1.15;
+  const cad=button('Technical CAD');cad.setAttribute('aria-pressed','false');let on=false;
+  cad.addEventListener('click',()=>{on=!on;cad.setAttribute('aria-pressed',String(on));cad.textContent=on?'Photorealistic':'Technical CAD';
+    root.classList.toggle('cad',on);
+    // wireframe is a draw mode, so no material recompile (needsUpdate) is needed
+    for(const p of Object.values(td.parts))for(const m of p.mats)if('wireframe' in m)m.wireframe=on});
 }

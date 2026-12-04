@@ -1,8 +1,7 @@
 /* Watch teardown: a 40 mm automatic with a 21-jewel movement. Units: millimetres.
    The hands show the visitor's local time; the movement is laid out for clarity. */
 import {T,$,PI,TAU,fmt,sm,pad,fitCanvas,readouts,noiseBuffer,createTeardown} from './core.js';
-
-import {classic} from './studio.js';
+import {studio,classic} from './studio.js';
 /* ---------- movement timing ---------- */
 const BPS=7,AMP=280*PI/180,RMAX=72;             // 7 beats a second (3.5 Hz), ±280° swing, 72 h reserve
 const now0=new Date(),day0=new Date(now0.getFullYear(),now0.getMonth(),now0.getDate());
@@ -299,4 +298,5 @@ function ui(now){const x=tau(),u=x-Math.floor(x),ph=phaseOf(u);
   if(document.activeElement!==$('#tod')){const mm=Math.floor((((ws%86400)+86400)%86400)/60);$('#tod').value=mm;$('#todo').textContent=`${pad(Math.floor(mm/60))}:${pad(mm%60)}`}
   drawBal()}
 
+studio(td);
 td.start();

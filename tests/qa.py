@@ -4,6 +4,7 @@ Usage:  python3 tests/qa.py [BASE_URL]
 Env:    QA_OUT           folder for screenshots (default: qa-artifacts)
         QA_CHROME        path to a Chrome/Chromium binary (default: Playwright's bundled Chromium)
         QA_CPU_THROTTLE  slow the CPU down N times, e.g. 6, to rehearse slow CI machines
+        QA_ONLY          run only some groups, e.g. QA_ONLY=guitar,theme
 Every check waits for its condition (up to a timeout) instead of sleeping a fixed time,
 so results don't depend on how fast the machine renders. Exit code is non-zero on any failure."""
 import asyncio, json, os, sys
@@ -194,6 +195,51 @@ async def watch(b):
     check('watch: nav link reaches the engine page', (await pg.title()) == 'Four-Stroke Teardown')
     await pg.close()
 
+async def guitar(b):
+    pg = await new_page(b)
+    r = await pg.goto(BASE + '/guitar')
+    check('guitar: pretty URL /guitar serves the page', r.status == 200 and (await pg.title()) == 'Guitar Teardown')
+    check('guitar: loader removed after first frame', await loaded(pg))
+    await pg.wait_for_timeout(1500); await pg.screenshot(path=f'{OUT}/guitar-home.png')
+    v = await canvas_variance(pg); check('guitar: 3D canvas draws something', v > 50, f'variance {v:.0f}')
+    check('guitar: menu marks Guitar as the current page', (await pg.get_attribute('.nav a >> text=Guitar', 'aria-current')) == 'page')
+    check('guitar: caption is filled (no empty box)', await until(pg, "__t('#capb')!==''&&__t('#caps').length>10"))
+    n = await pg.locator('#plist .b').count(); nl = await pg.locator('#labels .lbl').count()
+    check('guitar: parts list has every part + Show all', n == nl + 1 and nl >= 9, f'{n} buttons, {nl} parts')
+    names = [(await x.text_content()).strip() for x in await pg.locator('#plist .b').all()][:-1]
+    bad = []
+    for i, nm in enumerate(names):
+        await pg.locator('#plist .b').nth(i).click()
+        if not await until(pg, "n=>__t('#pd h3')===n&&__t('#pnow')!==''&&__t('#capb')===n", nm): bad.append(nm)
+    check('guitar: each part isolates, with its name in the caption', not bad, ', '.join(bad))
+    await pg.keyboard.press('Escape'); await pg.click('#exp')
+    check('guitar: Take apart works and the caption says so', await text_is(pg, '#exo', '100%') and await text_is(pg, '#capb', 'Taken apart'))
+    check('guitar: labels shown when exploded', await until(pg, "document.querySelectorAll('#labels .lbl.on').length>=document.querySelectorAll('#labels .lbl').length-1"))
+    await pg.wait_for_timeout(1500); await pg.screenshot(path=f'{OUT}/guitar-exploded.png')
+    await pg.keyboard.press('e'); check('guitar: E key puts it back', await text_is(pg, '#exo', '0%'))
+    await pg.click('#tour'); check('guitar: tour caption shows', await until(pg, "__t('#capb')==='Tour'&&__t('#caps')!==''"))
+    check('guitar: no JS errors', not pg.errs, '; '.join(pg.errs[:3]))
+    check('guitar: no failed requests', not pg.bad, '; '.join(pg.bad[:3]))
+    csp = await pg.evaluate('window.__csp'); check('guitar: no CSP violations', not csp, json.dumps(csp))
+    await pg.close()
+
+async def theme(b):
+    pg = await new_page(b)
+    await pg.goto(BASE + '/'); await loaded(pg)
+    check('theme: studio look is set before first paint (html.studio)', await pg.evaluate("document.documentElement.classList.contains('studio')"))
+    check('theme: brand reads Estrada Designs', (await pg.locator('.nav .brand').inner_text()).strip() == 'Estrada Designs')
+    cad = pg.locator('.nav .b >> text=Technical CAD')
+    await cad.click()
+    check('theme: CAD toggle switches to wireframe view', await until(pg, "document.documentElement.classList.contains('cad')") and await text_is(pg, '.nav-b[aria-pressed]', 'Photorealistic'))
+    await pg.locator('.nav-b[aria-pressed]').click()
+    await pg.click('.nav .b >> text=Switch to Classic'); await pg.wait_for_load_state('load'); await loaded(pg)
+    check('theme: Classic mode drops the studio look and brand', not await pg.evaluate("document.documentElement.classList.contains('studio')") and (await pg.locator('.nav .brand').inner_text()).strip() == 'Teardowns')
+    check('theme: Classic mode hides the CAD toggle, keeps the Guitar link', await pg.locator('.nav-b[aria-pressed]').count() == 0 and await pg.locator('.nav a >> text=Guitar').count() == 1)
+    await pg.click('.nav .b >> text=Switch to New'); await pg.wait_for_load_state('load'); await loaded(pg)
+    check('theme: switching back restores the studio look', await pg.evaluate("document.documentElement.classList.contains('studio')"))
+    check('theme: no JS errors', not pg.errs, '; '.join(pg.errs[:3]))
+    await pg.close()
+
 async def idle_tour(b):
     pg = await new_page(b)
     await pg.goto(BASE + '/watch.html'); await loaded(pg)
@@ -203,7 +249,7 @@ async def idle_tour(b):
     await pg.close()
 
 async def mobile(b):
-    for path in ['/', '/watch.html']:
+    for path in ['/', '/watch.html', '/guitar.html']:
         pg = await new_page(b, 390, 844)
         await pg.goto(BASE + path); await loaded(pg); await pg.wait_for_timeout(1000)
         sw = await pg.evaluate('document.documentElement.scrollWidth')
@@ -219,8 +265,8 @@ async def notfound(b):
     r = await pg.goto(BASE + '/nope')
     check('404: unknown path returns 404 with the not-found page', r.status == 404 and 'Nothing to take apart' in await pg.content())
     bg = await pg.evaluate("getComputedStyle(document.body).backgroundColor")
-    check('404: styles load from a nested path', bg == 'rgb(17, 19, 23)', bg)
-    await pg.click('text=automatic watch'); await pg.wait_for_load_state('load')
+    check('404: styles load from a nested path (classic or studio background)', bg in ('rgb(17, 19, 23)', 'rgb(11, 16, 24)'), bg)
+    await pg.click('main >> text=automatic watch'); await pg.wait_for_load_state('load')
     check('404: links lead back into the site', (await pg.title()) == 'Watch Teardown')
     check('404: no failed requests', not [x for x in pg.bad if '/nope' not in x], '; '.join(pg.bad[:3]))
     await pg.close()
@@ -229,7 +275,9 @@ async def main():
     async with async_playwright() as p:
         chrome = os.environ.get('QA_CHROME')
         b = await p.chromium.launch(**({'executable_path': chrome} if chrome else {}), args=ARGS)
-        for t in (engine, watch, mobile, notfound, idle_tour):
+        only = {x.strip() for x in os.environ.get('QA_ONLY', '').split(',') if x.strip()}
+        for t in (engine, watch, guitar, theme, mobile, notfound, idle_tour):
+            if only and t.__name__ not in only: continue
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: ran without crashing', False, repr(e)[:300])
         await b.close()

@@ -5,7 +5,6 @@
    Each page supplies its model and simulation through createTeardown(cfg). */
 import * as T from '../vendor/three.module.min.js';
 export {T};
-import {studio} from './studio.js';
 
 export const $=s=>document.querySelector(s);
 export const PI=Math.PI,TAU=2*PI;
@@ -123,11 +122,13 @@ export function createTeardown(cfg){
      resolution, then shadows, for frame rate; restore them when there's headroom */
   const Q={max:Math.min(devicePixelRatio,2),min:.5,pr:Math.min(devicePixelRatio,2),ft:16,at:0,slow:0,good:0,shadows:true};
   function quality(now,ms){Q.ft+=(Math.min(ms,1000)-Q.ft)*.1;if(now-Q.at<1000)return;Q.at=now;
+    if(!Q.shadows)rn.shadowMap.needsUpdate=true;  // low-power mode: refresh shadows once a second
     // hysteresis: drop after 2 slow seconds, raise only after 5 good ones, so quality never flaps
     Q.slow=Q.ft>40?Q.slow+1:0;Q.good=Q.ft<20?Q.good+1:0;let pr=Q.pr;
     if(Q.slow>=2){Q.slow=0;if(pr>Q.min)pr=Math.max(Q.min,pr*.7);
-      // switching shadows forces every material to recompile, so once off they stay off
-      else if(Q.shadows){Q.shadows=false;key.castShadow=false}}
+      // stop redrawing the shadow map every frame. (Turning the light's castShadow off instead would
+      // recompile every material and freeze a slow device for seconds.)
+      else if(Q.shadows){Q.shadows=false;rn.shadowMap.autoUpdate=false;rn.shadowMap.needsUpdate=true}}
     else if(Q.good>=5&&pr<Q.max){Q.good=0;pr=Math.min(Q.max,pr*1.15)}
     if(pr!==Q.pr){Q.pr=pr;rn.setPixelRatio(pr);fit()}}
 
@@ -151,6 +152,6 @@ export function createTeardown(cfg){
     requestAnimationFrame(frame)}
 
   const td={T,sc,cam,rn,S,Q,parts,part,mesh,track,grp,pick,input,setFocus,setExplode,setSpeed,setPlay,startTour,stopTour,
-    start(){studio(td);buildPartsUI();setFocus(null);requestAnimationFrame(frame)}};
+    start(){buildPartsUI();setFocus(null);requestAnimationFrame(frame)}};
   return td;
 }

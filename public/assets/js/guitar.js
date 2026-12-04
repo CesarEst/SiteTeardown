@@ -1,6 +1,7 @@
-import {T,createTeardown} from './core.js';
+import {T,$,createTeardown} from './core.js';
+import {studio} from './studio.js';
 const order=['body','neck','tuners','pickups','bridge','tailpiece','strings','controls','wiring','selector'];
-const td=createTeardown({order,envPanels:[[0,20,20,30,0xffffff,3],[-20,5,10,15,0xffddbb,2],[20,0,-10,20,0xaacaff,2]],key:{intensity:2.5,pos:[10,15,20],shadow:{left:-15,right:15,top:15,bottom:-15,near:1,far:100}},rim:{color:0xaaccff,intensity:2,pos:[-10,5,-10]},view:{az:0.12,el:0.08,d:35,t:[0,3.3,0]},limits:{dMin:5,dMax:65,elMin:-1.4,elMax:1.4},homeT:()=>new T.Vector3(0,3.3,0),homeD:e=>35+e*12,focusD:()=>14,work:()=>td.setFocus('pickups'),tour:[{az:.2,el:.15,d:29,e:0,f:null,c:'Assembled guitar'},{az:.5,el:.2,d:41,e:1,f:null,c:'Illustrative component separation'}],step(){},pose(){},ui(){},idleMs:60000});
+const td=createTeardown({order,envPanels:[[0,20,20,30,0xffffff,3],[-20,5,10,15,0xffddbb,2],[20,0,-10,20,0xaacaff,2]],key:{intensity:2.5,pos:[10,15,20],shadow:{left:-15,right:15,top:15,bottom:-15,near:1,far:100}},rim:{color:0xaaccff,intensity:2,pos:[-10,5,-10]},view:{az:0.12,el:0.08,d:35,t:[0,3.3,0]},limits:{dMin:5,dMax:65,elMin:-1.4,elMax:1.4},homeT:()=>new T.Vector3(0,3.3,0),homeD:e=>35+e*12,focusD:()=>14,labels:'column',work:()=>td.setFocus('pickups'),tour:[{az:.2,el:.15,d:29,e:0,f:null,c:'Assembled guitar'},{az:.5,el:.2,d:41,e:1,f:null,c:'Illustrative component separation'}],step(){},pose(){},ui,idleMs:60000});
 const {part,mesh}=td;
 const P=(id,name,off,info)=>part(id,name,off,info,()=>info);
 const metal={color:0xc4c5c8,metalness:.95,roughness:.23},dark={color:0x241713,roughness:.48},cream={color:0xd9c49b,roughness:.45};
@@ -17,4 +18,10 @@ const bridge=P('bridge','Tune-o-matic bridge',[0,-1,3],'Adjustable saddles set s
 const tail=P('tailpiece','Stopbar tailpiece',[0,-2,3],'Anchors the strings.');box(tail,1.9,.28,.3,0,-1.35,.9,metal);
 const strings=P('strings','Six strings',[0,0,4],'Steel strings shown at illustrative gauges.');for(let i=0;i<6;i++)mesh(strings,new T.CylinderGeometry(.012+i*.003,.012+i*.003,10.3,8).translate((i-2.5)*.18,3.8,1.12),metal);
 const controls=P('controls','Volume and tone controls',[3,-2,2],'Two volume and two tone controls.');for(let i=0;i<4;i++)cyl(controls,.26,.24,1.5+(i%2)*.65,-1.2-Math.floor(i/2)*.7,.9,{color:0x9b6825,roughness:.3});
-const wiring=P('wiring','Control wiring',[3,-1,-2],'Illustrative wiring harness with four potentiometers and two capacitors.');for(let i=0;i<4;i++){let x=1.5+(i%2)*.65,y=-1.2-Math.floor(i/2)*.7;cyl(wiring,.22,.2,x,y,-.2,metal);mesh(wiring,new T.TubeGeometry(new T.LineCurve3(new T.Vector3(x,y,-.3),new T.Vector3(0,.5,-.3)),16,.025,8,false),{color:i%2?0xc64c30:0x242424})}const selector=P('selector','Pickup selector',[-2,2,2],'Three-way pickup selection.');cyl(selector,.22,.10,-1.55,1.9,.92,metal);cyl(selector,.075,.32,-1.55,1.9,1.05,cream);td.start();
+const wiring=P('wiring','Control wiring',[3,-1,-2],'Illustrative wiring harness with four potentiometers and two capacitors.');for(let i=0;i<4;i++){let x=1.5+(i%2)*.65,y=-1.2-Math.floor(i/2)*.7;cyl(wiring,.22,.2,x,y,-.2,metal);mesh(wiring,new T.TubeGeometry(new T.LineCurve3(new T.Vector3(x,y,-.3),new T.Vector3(0,.5,-.3)),16,.025,8,false),{color:i%2?0xc64c30:0x242424})}const selector=P('selector','Pickup selector',[-2,2,2],'Three-way pickup selection.');cyl(selector,.22,.10,-1.55,1.9,.92,metal);cyl(selector,.075,.32,-1.55,1.9,1.05,cream);
+/* caption: the tour's words while touring, otherwise what to do next */
+function ui(){const S=td.S,p=S.focus&&td.parts[S.focus];
+  $('#capb').textContent=S.touring?'Tour':p?p.name:S.e>.5?'Taken apart':'Guitar';
+  $('#caps').textContent=S.touring?S.tourCap:p?p.info:S.e>.5?'Every component floats free. Click one to isolate it, or press E to put it back.':'Drag to orbit, scroll to zoom, click a part. Take it apart to see how it fits together.'}
+studio(td);
+td.start();

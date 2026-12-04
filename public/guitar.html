@@ -3,33 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="An interactive 3D four-stroke engine you can spin, slow down and take apart while it runs.">
+<meta name="description" content="An interactive 3D electric guitar you can spin and take apart, part by part.">
 <meta name="theme-color" content="#111317">
 <title>Guitar Teardown</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23111317%27/%3E%3Crect x=%2710%27 y=%276%27 width=%2712%27 height=%2710%27 rx=%272%27 fill=%27%23c3c8cf%27/%3E%3Crect x=%2714.5%27 y=%2716%27 width=%273%27 height=%278%27 fill=%27%239aa1a9%27/%3E%3Ccircle cx=%2716%27 cy=%2725%27 r=%274%27 fill=%27%23ff6a1a%27/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="assets/vendor/three.module.min.js">
 <link rel="modulepreload" href="assets/js/core.js">
+<script src="assets/js/theme.js"></script>
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/studio.css">
 </head>
 <body class="engine">
 <a class="skip" href="#stage">Skip to the 3D view</a>
 <nav class="nav" aria-label="Teardowns">
-  <a class="brand" href="index.html">Teardowns</a>
-  <a href="index.html" aria-current="page">Four-stroke engine</a>
+  <a class="brand" href="index.html"><span class="brand-classic">Teardowns</span><span class="brand-studio">Estrada Designs</span></a>
+  <a href="index.html">Four-stroke engine</a>
   <a href="watch.html">Automatic watch</a>
+  <a href="guitar.html" aria-current="page">Guitar</a>
 </nav>
 <header class="top"><h1>Les Paul Studio — vintage sunburst</h1><p>1960-inspired finish; simplified educational model, not a historical 1960 Studio.</p></header>
 <main class="app" id="main">
 <aside class="pn" id="read"><h2>Instrument specifications</h2><dl><dt>Scale</dt><dd>24.75 in</dd><dt>Pickups</dt><dd>2 humbuckers</dd><dt>Strings</dt><dd>6</dd></dl><p>Illustrative construction and wiring.</p></aside>
-<section id="stagewrap" aria-label="Engine">
-  <div id="stage" tabindex="-1" aria-label="Interactive engine">
+<section id="stagewrap" aria-label="Guitar">
+  <div id="stage" tabindex="-1" aria-label="Interactive guitar">
     <canvas id="cv" role="img" aria-label="3D model of an electric guitar"></canvas>
     <div id="load">Loading the guitar…</div>
     <div id="labels" aria-hidden="true"></div>
     <div id="tourtag" hidden>Guided tour · touch anything to take over</div>
-    <div id="hint">Space pause · E explode · ← → step</div>
+    <div id="hint">E explode · Esc show all</div>
     <div id="cap"><b id="capb"></b><span id="caps"></span></div>
   </div>
   <div class="ctl">
@@ -51,6 +53,7 @@
   <h2>Parts</h2>
   <div id="plist"></div>
   <div id="pd"><h3>Pick a part</h3><p>Click any part in the guitar or in this list to isolate it. Everything else turns to glass so you can watch that one piece work.</p></div>
+  <p class="fine">Les Paul is a trademark of Gibson Brands, Inc. An independent, simplified educational model, not affiliated with Gibson.</p>
 </aside>
 </main>
 <script type="module" src="assets/js/guitar.js"></script>
