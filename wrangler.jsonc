@@ -1,7 +1,12 @@
-// Cloudflare Workers (static assets only, no Worker script). Deploy with: npx wrangler deploy
+// Cloudflare Workers, static assets only (no Worker script).
+// Deployed by Cloudflare Workers Builds with: npx wrangler deploy
 {
   "name": "siteteardown",
   "compatibility_date": "2026-12-04",
+  // Serve the site at https://siteteardown.<your-subdomain>.workers.dev
+  "workers_dev": true,
+  // Give each uploaded version its own preview link (handy for checking a change before it goes live)
+  "preview_urls": true,
   "assets": {
     "directory": "./public",
     "not_found_handling": "404-page"
