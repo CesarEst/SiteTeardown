@@ -115,8 +115,19 @@ export function createTeardown(cfg){
 
   /* ---------- frame loop ---------- */
   let lastUI=0,first=true;
-  new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;rn.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();lastUI=0}).observe(stage);
-  function frame(now){const raw=Math.max(0,(now-last)/1000),rdt=Math.min(.05,raw);last=now;
+  function fit(){const w=stage.clientWidth,h=stage.clientHeight;rn.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();lastUI=0}
+  new ResizeObserver(fit).observe(stage);
+
+  /* adaptive quality: keep the page responsive on slow GPUs (or none) by trading
+     resolution, then shadows, for frame rate; restore them when there's headroom */
+  const Q={max:Math.min(devicePixelRatio,2),min:.5,pr:Math.min(devicePixelRatio,2),ft:16,at:0,shadows:true};
+  function quality(now,ms){Q.ft+=(Math.min(ms,1000)-Q.ft)*.1;if(now-Q.at<1000)return;Q.at=now;
+    let pr=Q.pr;
+    if(Q.ft>40){if(pr>Q.min)pr=Math.max(Q.min,pr*.7);else if(Q.shadows){Q.shadows=false;key.castShadow=false}}
+    else if(Q.ft<20){if(!Q.shadows&&pr>=Q.max*.7){Q.shadows=true;key.castShadow=true}else if(pr<Q.max)pr=Math.min(Q.max,pr*1.2)}
+    if(pr!==Q.pr){Q.pr=pr;rn.setPixelRatio(pr);fit()}}
+
+  function frame(now){const raw=Math.max(0,(now-last)/1000),rdt=Math.min(.05,raw);last=now;quality(now,raw*1000);
     cfg.step(rdt,now,raw);  // rdt is capped for smooth motion; raw is true elapsed time
     if(!S.touring&&now-lastIn>(cfg.idleMs??15000))startTour();
     if(S.touring&&now-tAt>(cfg.tourMs??7000))runStep(tStep+1);
@@ -135,7 +146,7 @@ export function createTeardown(cfg){
     if(first){first=false;$('#load')?.remove()}
     requestAnimationFrame(frame)}
 
-  const td={T,sc,cam,rn,S,parts,part,mesh,track,grp,pick,input,setFocus,setExplode,setSpeed,setPlay,startTour,stopTour,
+  const td={T,sc,cam,rn,S,Q,parts,part,mesh,track,grp,pick,input,setFocus,setExplode,setSpeed,setPlay,startTour,stopTour,
     start(){buildPartsUI();setFocus(null);requestAnimationFrame(frame)}};
   return td;
 }

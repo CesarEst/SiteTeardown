@@ -1,0 +1,16 @@
+{
+  "name": "siteteardown",
+  "private": true,
+  "description": "Teardowns: interactive 3D machines, served as static assets on Cloudflare Workers",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "check:cloudflare": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

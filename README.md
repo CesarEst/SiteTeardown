@@ -49,53 +49,35 @@ python3 -m http.server 8000 -d public
 
 ## Host on Cloudflare (free plan)
 
-The site is about 17 files and 880 KB, with no file over 1 MB. That's far below the free-plan limits on file count and file size. `public/_headers` sets the cache and security headers, and Cloudflare applies it on both Pages and Workers.
+The site is about 17 files and 880 KB, with no file over 1 MB, far below the free-plan limits on file count and file size. `public/_headers` sets the cache and security headers.
 
-### Option A: Cloudflare Pages, deploys on every push (simplest)
+### Production: Cloudflare Workers Builds (Git-connected)
 
-1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → pick `CesarEst/SiteTeardownProd`.
+Cloudflare builds and deploys every push to `main` itself; no secrets live in GitHub.
+
+1. Cloudflare dashboard → **Workers & Pages** → the `siteteardown` Worker → **Settings → Builds → Connect** → pick `CesarEst/SiteTeardown`. (If GitHub asks, give the **Cloudflare Workers and Pages** app access to this repository.)
 2. Build settings:
-   - Framework preset: **None**
-   - Build command: *(leave empty)*
-   - Build output directory: **`public`**
-3. **Save and Deploy.** The site goes live at `https://<project>.pages.dev`, and every push to `main` redeploys it.
-4. Optional: **Custom domains** → add your domain. If its DNS is already on Cloudflare, the record and certificate are set up for you.
+   - Build command: *(none)*
+   - Deploy command: `npx wrangler deploy`
+   - Root directory: `/`
+3. Save. The site is served at `https://siteteardown.<your-subdomain>.workers.dev`; add a custom domain under **Settings → Domains & Routes** if you like.
 
-Without Git, you can also upload from your machine: `npx wrangler pages deploy public --project-name siteteardown`
+Cloudflare installs the pinned Wrangler from `package-lock.json`, then `wrangler deploy` reads `wrangler.jsonc` and uploads only `public/` (static assets, no Worker script), with `404.html` for unknown paths. The Worker name in the dashboard must match `"name"` in `wrangler.jsonc` (`siteteardown`).
 
-### Option C: GitHub Actions CI/CD (used for production)
+### CI: GitHub Actions
 
-`.github/workflows/deploy.yml`:
+`.github/workflows/ci.yml` runs on every push and pull request. It needs no secrets.
 
-| Trigger | What runs |
+| Job | What it proves |
 | --- | --- |
-| Pull request | QA: static checks + 84 browser checks |
-| Push to `main` | QA → deploy the exact tested files with `wrangler deploy` → smoke-test the live site |
-| Actions tab → Run workflow | Same as a push to `main` |
+| Cloudflare compatibility | Required files exist, free-plan limits hold, `_headers` is within limits, and `wrangler deploy --dry-run` with the pinned Wrangler accepts the config and assets |
+| Browser QA | The 84 browser checks pass against a Cloudflare-like server; screenshots are kept for 14 days |
 
-A deploy happens only if QA passes, and only one deploy runs at a time. Screenshots from every QA run are kept as a workflow artifact for 14 days.
+To check Cloudflare compatibility locally, run `npm ci && npm run check:cloudflare`. To deploy by hand, run `npx wrangler login && npm run deploy`.
 
-One-time setup:
+### Alternative: Cloudflare Pages
 
-1. In Cloudflare, go to **My Profile → API Tokens → Create Token** and use the **Edit Cloudflare Workers** template. Copy the token.
-2. Copy your **Account ID** from the Workers & Pages overview page.
-3. In GitHub, go to **Settings → Secrets and variables → Actions → New repository secret**. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-4. Go to **Actions → CI / Deploy → Run workflow**, or push to `main`.
-
-Disconnect any Cloudflare Git connection under the Worker's **Settings → Builds**, so you don't have two deploy paths.
-
-> **Why GitHub Actions instead of Cloudflare's own Git builds?** Both work with this repository. The Actions pipeline is the single production path because it runs the QA suite first and only deploys what passed. (This repo replaced `CesarEst/SiteTeardown`, which was created with SHA-256 commit IDs that Cloudflare's Git builds and `actions/checkout` can't fetch. The history was converted to standard SHA-1.)
-
-### Option B: Cloudflare Workers static assets
-
-`wrangler.jsonc` is already set up (static files only, no Worker script):
-
-```
-npx wrangler login
-npx wrangler deploy
-```
-
-The site is served at `https://siteteardown.<your-subdomain>.workers.dev`. Static asset requests are served without running a Worker. To deploy on every push, connect the repo under **Workers & Pages → Create → Import a repository** and leave the deploy command as `npx wrangler deploy`.
+**Workers & Pages → Create → Pages → Connect to Git** → `CesarEst/SiteTeardown`, with framework preset **None**, an empty build command, and build output directory **`public`**.
 
 ### What `_headers` sets
 
@@ -124,6 +106,9 @@ public/
     vendor/three.module.min.js   three.js r160 (MIT)
     fonts/              Barlow + Barlow Condensed (SIL OFL), self-hosted
 wrangler.jsonc          Cloudflare Workers static-assets config
+package.json            pins Wrangler (+ package-lock.json); npm scripts: deploy, check:cloudflare, dev
+.github/workflows/ci.yml  CI: Cloudflare compatibility + browser QA
+tests/                  QA suite + Cloudflare-like local server
 deploy/deploy.sh        optional S3 + CloudFront upload
 ```
 
@@ -137,6 +122,7 @@ Each page creates its model and simulation and hands them to `createTeardown()` 
 pip install -r tests/requirements.txt && python -m playwright install chromium
 python3 tests/qa_server.py public 8770 &
 python3 tests/qa.py http://127.0.0.1:8770      # screenshots go to qa-artifacts/
+QA_CPU_THROTTLE=6 python3 tests/qa.py ...     # rehearse a slow CI machine
 ```
 
 It checks both pages for: no JS errors, no failed requests or CSP violations, the 3D view rendering, every part isolating, explode, play/pause, speed, keyboard shortcuts, tour (manual and idle start), sound, the engine's stepping and rpm, the watch's crown positions, winding, date and time setting and real-time clock, no sideways scroll and full-size touch targets at phone width, and the 404 page.
