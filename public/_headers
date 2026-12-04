@@ -19,4 +19,10 @@
   Cache-Control: no-cache
 
 /assets/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: no-cache
+
+/guitar
+  Cache-Control: no-cache
+
+/guitar.html
+  Cache-Control: no-cache
