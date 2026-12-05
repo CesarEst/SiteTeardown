@@ -40,5 +40,12 @@ const wiring=P('wiring','Control wiring',[3,-1,-2],'Illustrative wiring harness 
 function ui(){const S=td.S,p=S.focus&&td.parts[S.focus];
   $('#capb').textContent=S.touring?'Tour':p?p.name:S.e>.5?'Taken apart':'Guitar';
   $('#caps').textContent=S.touring?S.tourCap:p?p.info:S.e>.5?'Every component floats free. Click one to isolate it, or press E to put it back.':'Drag to orbit, scroll to zoom, click a part. Take it apart to see how it fits together.'}
+// Engineering illustration: preserve interactive geometry, replace imitation photographic materials.
+for(const p of Object.values(td.parts)){
+  for(const m of p.mats){m.map=null;m.color.setHex(p.id==='top'?0xe5ded0:p.id==='body'?0xb5ac9d:p.id==='neck'?0x85827c:0xc7cbd0);m.metalness=0;m.roughness=.88;if('clearcoat' in m)m.clearcoat=0;m.needsUpdate=true}
+  const meshes=[];p.g.traverse(o=>{if(o.isMesh)meshes.push(o)});
+  for(const o of meshes){const edges=new T.LineSegments(new T.EdgesGeometry(o.geometry,28),new T.LineBasicMaterial({color:0x35383d,transparent:true,opacity:.65}));edges.userData.engineeringOutline=true;o.add(edges)}
+}
+document.documentElement.classList.add('guitar-art');
 studio(td);
 td.start();
