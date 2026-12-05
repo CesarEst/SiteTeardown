@@ -17,7 +17,7 @@ export function studio(td){
 
   td.rn.toneMappingExposure=1.15;
   const cad=button('Technical CAD');cad.setAttribute('aria-pressed','false');let on=false;try{on=localStorage.getItem('teardown-cad')==='true'}catch{}
-  const apply=()=>{cad.setAttribute('aria-pressed',String(on));cad.textContent=on?'Photorealistic':'Technical CAD';
+  const apply=()=>{cad.setAttribute('aria-pressed',String(on));cad.textContent=on?(root.classList.contains('guitar-art')?'Engineering Art':'Photorealistic'):'Technical CAD';
     root.classList.toggle('cad',on);
     // wireframe is a draw mode, so no material recompile (needsUpdate) is needed
     for(const p of Object.values(td.parts))for(const m of p.mats)if('wireframe' in m)m.wireframe=on};
